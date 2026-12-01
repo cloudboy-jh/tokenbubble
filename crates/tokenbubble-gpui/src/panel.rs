@@ -34,6 +34,7 @@ pub struct UsagePanel {
     options: DisplayOptions,
     /// The error detail was just copied; cleared by the next state change.
     copied: bool,
+    pub(crate) draggable_header: bool,
 }
 
 impl EventEmitter<PanelEvent> for UsagePanel {}
@@ -48,6 +49,7 @@ impl UsagePanel {
             theme,
             options,
             copied: false,
+            draggable_header: false,
         }
     }
 
@@ -126,7 +128,11 @@ impl Render for UsagePanel {
             .bg(theme.background)
             .text_color(theme.text)
             .text_size(px(13.0))
-            .child(header(&view, self.state.provider, &theme))
+            .child(
+                header(&view, self.state.provider, &theme).when(self.draggable_header, |row| {
+                    row.window_control_area(gpui::WindowControlArea::Drag)
+                }),
+            )
             .child(
                 div()
                     .flex()
@@ -166,7 +172,7 @@ impl Render for UsagePanel {
     }
 }
 
-fn header(view: &PanelView, provider: ProviderId, theme: &PanelTheme) -> impl IntoElement {
+fn header(view: &PanelView, provider: ProviderId, theme: &PanelTheme) -> gpui::Div {
     div()
         .flex()
         .items_start()

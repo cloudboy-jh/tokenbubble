@@ -24,6 +24,7 @@ The Mac build is ad-hoc signed, not notarized by Apple. Verify `SHA256SUMS.txt` 
 
 ## Use
 
+- On Windows, drag the provider heading to move the open panel. Reopening it places it beside the tray icon again.
 - Check session, weekly, and model limits with reset countdowns, plus where each limit is heading at your current pace. **Refresh** fetches a new reading.
 - See local activity from the CLIs' own session logs, plus Oh My Pi and Pi sessions that used the same Claude or Codex sign-in: tokens today and over the last 7 days, a per-day chart, and the top models and projects.
 - **General:** choose the provider and refresh interval. Windows also supports starting at sign-in; on Mac, add the app through **System Settings → General → Login Items**.

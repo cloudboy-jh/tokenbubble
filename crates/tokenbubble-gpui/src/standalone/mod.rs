@@ -16,10 +16,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
+use gpui::point;
 use gpui::{
     App, AppContext as _, Bounds, Context, DisplayId, Entity, QuitMode, Subscription, Task,
-    TitlebarOptions, WindowBounds, WindowHandle, WindowId, WindowKind, WindowOptions, point, px,
-    size,
+    TitlebarOptions, WindowBounds, WindowHandle, WindowId, WindowKind, WindowOptions, px, size,
 };
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -129,6 +130,9 @@ fn start_tray(host: Entity<Host>, cx: &mut App) -> bool {
         }
     };
     host.update(cx, |host, cx| {
+        #[cfg(windows)]
+        host.panel
+            .update(cx, |panel, _| panel.draggable_header = true);
         host.tray = Some(TrayState { tray, shown: None });
         host.sync_tray(cx);
     });
@@ -407,7 +411,7 @@ impl Host {
         let flyout = !self.windowed;
         #[cfg(windows)]
         let placed = flyout
-            .then(|| windows::popup_origin(anchor, POPUP_WIDTH, height))
+            .then(|| windows::popup_bounds(anchor, POPUP_WIDTH, height))
             .flatten();
         #[cfg(target_os = "macos")]
         let placed = {
@@ -415,20 +419,15 @@ impl Host {
             self.tray
                 .as_ref()
                 .and_then(|state| state.tray.popup_origin(POPUP_WIDTH, height))
+                .map(|(display, x, y)| (display, Bounds::new(point(px(x), px(y)), popup_size)))
         };
         #[cfg(not(any(windows, target_os = "macos")))]
-        let placed: Option<(u64, f32, f32)> = {
+        let placed: Option<(u64, Bounds<gpui::Pixels>)> = {
             let _ = anchor;
             None
         };
         let (display_id, bounds) = match placed {
-            Some((display, x, y)) => (
-                Some(DisplayId::new(display)),
-                Bounds {
-                    origin: point(px(x), px(y)),
-                    size: popup_size,
-                },
-            ),
+            Some((display, bounds)) => (Some(DisplayId::new(display)), bounds),
             None => (None, Bounds::centered(None, popup_size, cx)),
         };
         let options = WindowOptions {
@@ -443,7 +442,7 @@ impl Host {
                 WindowKind::Normal
             },
             focus: true,
-            is_movable: !flyout,
+            is_movable: cfg!(windows) || !flyout,
             is_resizable: !flyout,
             is_minimizable: !flyout,
             display_id,

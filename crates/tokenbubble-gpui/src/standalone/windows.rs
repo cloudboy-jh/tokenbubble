@@ -482,14 +482,12 @@ pub fn claim_instance() -> Option<InstanceGuard> {
     Some(InstanceGuard(handle))
 }
 
-/// Where to open a `width × height` (logical) popup near `anchor` (physical; the cursor
-/// when absent). Returns the monitor handle as a GPUI display id and the logical origin
-/// on that display.
-pub fn popup_origin(
+/// GPUI bounds on the tray icon's monitor, converted back to logical pixels after fitting.
+pub fn popup_bounds(
     anchor: Option<(i32, i32)>,
     width: f32,
     height: f32,
-) -> Option<(u64, f32, f32)> {
+) -> Option<(u64, gpui::Bounds<gpui::Pixels>)> {
     let anchor = anchor.or_else(|| {
         let mut point = POINT::default();
         unsafe { GetCursorPos(&mut point) }.ok()?;
@@ -520,7 +518,7 @@ pub fn popup_origin(
         right: r.right,
         bottom: r.bottom,
     };
-    let (x, y) = placement::popup_origin(
+    let bounds = placement::popup_bounds(
         anchor,
         rect(info.rcMonitor),
         rect(info.rcWork),
@@ -530,7 +528,17 @@ pub fn popup_origin(
         ),
         (12.0 * scale).round() as i32,
     );
-    Some((monitor.0 as u64, x as f32 / scale, y as f32 / scale))
+    let logical = |physical: i32| gpui::px(physical as f32 / scale);
+    Some((
+        monitor.0 as u64,
+        gpui::Bounds::new(
+            gpui::point(logical(bounds.left), logical(bounds.top)),
+            gpui::size(
+                logical(bounds.right - bounds.left),
+                logical(bounds.bottom - bounds.top),
+            ),
+        ),
+    ))
 }
 
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
